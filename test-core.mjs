@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {evaluate,sudScore,taperSteps,followAdvice,risks} from './core.mjs';
+import {evaluate,sudScore,taperSteps,followAdvice,risks,canPlan} from './core.mjs';
 const base={age:52,months:24,days:7,indication:'insomnia',drug:'lorazepam',dose:1,poly:false,confirmed:true,risks:[]};
 let checks=0;
 const check=(x)=>{assert.ok(x);checks++};
@@ -16,4 +16,7 @@ check(steps.length===4);check(steps[0].to===.95);check(steps[1].to===.9025);chec
 check(steps[3].to>0);check(steps.every((s,i)=>i===0||s.from===steps[i-1].to));
 check(followAdvice(0,true,0).level==='emergency');check(followAdvice(2,false,0).level==='caution');check(followAdvice(0,false,1).level==='caution');check(followAdvice(0,false,0).level==='outpatient');
 assert.throws(()=>taperSteps(1,25,2,'2026-11-12'));checks++;
+check(canPlan(base,evaluate(base)));
+for(const p of [{months:0.5},{days:3},{days:5},{drug:'brotizolam'},{drug:'zolpidem'},{risks:['emergency']},{dose:5}]){const a={...base,...p};check(!canPlan(a,evaluate(a)));}
+check(!canPlan(null,null));
 console.log(`${checks} clinical logic assertions passed`);

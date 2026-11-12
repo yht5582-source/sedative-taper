@@ -49,6 +49,9 @@ export function taperSteps(dose,percent,weeks,date){
  let current=dose;
  return Array.from({length:4},(_,i)=>{const next=current*(1-percent/100);const when=new Date(+start);when.setDate(when.getDate()+weeks*7*i);const r={stage:i+1,date:[when.getFullYear(),String(when.getMonth()+1).padStart(2,'0'),String(when.getDate()).padStart(2,'0')].join('-'),from:current,to:next};current=next;return r;});
 }
+export function canPlan(p,a){
+ return Boolean(p&&a&&!a.blocked&&p.days===7&&p.months>=1&&drugs.find(d=>d.id===p.drug)?.high);
+}
 export function followAdvice(symptom,emergency,daysMissed){
  if(emergency) return {level:'emergency',text:'立即急診／119：目前可能為嚴重戒斷或中毒。勿自行駕車，也不要依網頁調藥。'};
  if(daysMissed>0) return {level:'caution',text:'出現漏服或供藥中斷：今天聯絡處方團隊確認處理。不要自行補倍量或突然停藥；長效藥戒斷可能延遲出現。'};
