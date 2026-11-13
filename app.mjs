@@ -1,6 +1,6 @@
-import {cases} from './learning-data.mjs';
-import {initQuiz,referenceLinks} from './learning-ui.mjs';
-import {drugs,risks,criteria,evaluate,sudScore,taperSteps,followAdvice,canPlan,emergencyRisks,emergencyAdvice} from './core.mjs';
+import {cases} from './learning-data.mjs?v=20261113-learn2';
+import {initQuiz,referenceLinks} from './learning-ui.mjs?v=20261113-learn2';
+import {drugs,risks,criteria,evaluate,sudScore,taperSteps,followAdvice,canPlan,emergencyRisks,emergencyAdvice} from './core.mjs?v=20261113-learn2';
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages=[['safety','安全評估'],['diagnosis','診斷釐清'],['taper','減藥規劃'],['treatment','治療選擇'],['follow','追蹤評估'],['learn','學習與指引']];
 let assessment=null,profile=null,draftRecord=null,records=[];
@@ -54,9 +54,13 @@ function download(name,content,mime){const a=document.createElement('a');const u
 $('export-json').addEventListener('click',()=>download('sedative-followup-'+today()+'.json',JSON.stringify({version:1,exported:today(),records},null,2),'application/json'));
 $('export-csv').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['日期','藥品','當日總量mg','戒斷程度0-3','睡眠小時','功能','渴求0-10','漏服天數','症狀','回診日'],...records.map(r=>[r.date,r.drug,r.dose,r.symptom,r.sleep,r.function,r.craving,r.missed,r.signs.join('；'),r.next])];download('sedative-followup-'+today()+'.csv','\uFEFF'+rows.map(row=>row.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');});
 $('clear-records').addEventListener('click',()=>{if(confirm('清除此瀏覽器所有追蹤紀錄？此操作無法復原；可先匯出備份。')){try{localStorage.removeItem(KEY);records=[];renderRecords();status('本機追蹤紀錄已清除。');}catch{status('無法清除，請檢查瀏覽器儲存設定。');}}});
-$('cases').innerHTML=cases.map((c,i)=>`<div class="case teaching-case"><div class="case-content"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p><details class="case-notes"><summary>查看學習重點、處置與追蹤</summary><p><b>學習重點：</b>${esc(c.goal)}</p><p><b>處置方向：</b>${esc(c.care)}</p><p><b>追蹤重點：</b>${esc(c.follow)}</p><p class="small">指引依據：${referenceLinks(c.refs)}</p></details></div><button data-case="${i}">載入病例 ${c.id}</button></div>`).join('');
+$('cases').innerHTML=cases.map((c,i)=>`<div class="case teaching-case" id="case-${c.id}"><div class="case-content"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p><details class="case-notes"><summary>查看學習重點、處置與追蹤</summary><p><b>學習重點：</b>${esc(c.goal)}</p><p><b>處置方向：</b>${esc(c.care)}</p><p><b>追蹤重點：</b>${esc(c.follow)}</p><p class="small">指引依據：${referenceLinks(c.refs)}</p></details></div><button data-case="${i}">載入病例 ${c.id}</button></div>`).join('');
 document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',()=>{const p=cases[Number(b.dataset.case)].p;$('assessment-form').reset();Object.entries(p).forEach(([k,v])=>{if(k!=='risks')$(k).value=v;});document.querySelectorAll('[name=risk]').forEach(x=>x.checked=p.risks.includes(x.value));$('confirmed').checked=true;document.querySelectorAll('[name=criterion]').forEach(x=>x.checked=false);$('supervised').checked=true;$('impairment').checked=false;$('sud-result').innerHTML='';assessment=null;profile=null;$('assessment-result').innerHTML='';$('taper-result').innerHTML='';$('drug-note').textContent=[drugNote(),'示範病例已載入。請按「產生評估建議」查看分流。'].filter(Boolean).join(' ');$('plan-confirm').checked=false;updateImmediate();navigate('safety');status('已載入示範病例；追蹤紀錄未更動。');}));
-initQuiz();
+const quiz=initQuiz();
+document.querySelectorAll('[data-goto-question]').forEach(b=>b.addEventListener('click',()=>{quiz.goTo(Number(b.dataset.gotoQuestion));$('teaching-quiz').scrollIntoView({behavior:'smooth',block:'start'});}));
+document.querySelectorAll('[data-goto-case]').forEach(b=>b.addEventListener('click',()=>{const el=$('case-'+b.dataset.gotoCase);if(!el)return;el.querySelector('details').open=true;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600);}));
+$('map-expand').addEventListener('click',()=>document.querySelectorAll('.map-branch').forEach(d=>d.open=true));
+$('map-collapse').addEventListener('click',()=>document.querySelectorAll('.map-branch').forEach(d=>d.open=false));
 document.querySelectorAll('[data-learn-target]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.learnTarget).scrollIntoView({behavior:'smooth',block:'start'})));
 renderRecords();navigate(pages.some(([id])=>location.hash==='#'+id)?location.hash.slice(1):'safety');
 
