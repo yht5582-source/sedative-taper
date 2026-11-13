@@ -1,3 +1,5 @@
+import {cases} from './learning-data.mjs';
+import {initQuiz,referenceLinks} from './learning-ui.mjs';
 import {drugs,risks,criteria,evaluate,sudScore,taperSteps,followAdvice,canPlan} from './core.mjs';
 const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pages=[['safety','安全評估'],['diagnosis','診斷釐清'],['taper','減藥規劃'],['treatment','治療選擇'],['follow','追蹤評估'],['learn','學習與指引']];
@@ -45,12 +47,9 @@ function download(name,content,mime){const a=document.createElement('a');const u
 $('export-json').addEventListener('click',()=>download('sedative-followup-'+today()+'.json',JSON.stringify({version:1,exported:today(),records},null,2),'application/json'));
 $('export-csv').addEventListener('click',()=>{const q=v=>'"'+String(v).replace(/^[=+@-]/,"'$&").replace(/"/g,'""')+'"';const rows=[['日期','藥品','當日總量mg','戒斷程度0-3','睡眠小時','功能','渴求0-10','漏服天數','症狀','回診日'],...records.map(r=>[r.date,r.drug,r.dose,r.symptom,r.sleep,r.function,r.craving,r.missed,r.signs.join('；'),r.next])];download('sedative-followup-'+today()+'.csv','\uFEFF'+rows.map(row=>row.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');});
 $('clear-records').addEventListener('click',()=>{if(confirm('清除此瀏覽器所有追蹤紀錄？此操作無法復原；可先匯出備份。')){try{localStorage.removeItem(KEY);records=[];renderRecords();status('本機追蹤紀錄已清除。');}catch{status('無法清除，請檢查瀏覽器儲存設定。');}}});
-const cases=[
- {title:'01｜規律使用，無使用障礙線索',text:'52 歲，lorazepam 1 mg 每晚，使用 24 個月。希望改善日間清醒程度。',p:{age:52,months:24,days:7,indication:'insomnia',drug:'lorazepam',dose:1,risks:[]}},
- {title:'02｜高齡、跌倒與透析',text:'76 歲，brotizolam 0.25 mg 每晚，使用 60 個月，CKD G5D、近期跌倒。',p:{age:76,months:60,days:7,indication:'insomnia',drug:'brotizolam',dose:0.25,risks:['falls','renal']}},
- {title:'03｜需先評估醫療監測',text:'44 歲，alprazolam 4 mg／日，合併大量飲酒，曾有戒斷抽搐。',p:{age:44,months:36,days:7,indication:'anxiety',drug:'alprazolam',dose:4,risks:['alcohol','seizure','overuse']}},
- {title:'04｜Z 類與反彈失眠',text:'38 歲，zolpidem 10 mg 每晚，使用 18 個月，先前減量失眠加劇。',p:{age:38,months:18,days:7,indication:'insomnia',drug:'zolpidem',dose:10,risks:['failed']}}
-];
-$('cases').innerHTML=cases.map((c,i)=>`<div class="case"><div><strong>${c.title}</strong><p>${c.text}</p></div><button data-case="${i}">載入病例</button></div>`).join('');
+$('cases').innerHTML=cases.map((c,i)=>`<div class="case teaching-case"><div class="case-content"><strong>${esc(c.title)}</strong><p>${esc(c.text)}</p><details class="case-notes"><summary>查看學習重點、處置與追蹤</summary><p><b>學習重點：</b>${esc(c.goal)}</p><p><b>處置方向：</b>${esc(c.care)}</p><p><b>追蹤重點：</b>${esc(c.follow)}</p><p class="small">指引依據：${referenceLinks(c.refs)}</p></details></div><button data-case="${i}">載入病例 ${c.id}</button></div>`).join('');
 document.querySelectorAll('[data-case]').forEach(b=>b.addEventListener('click',()=>{const p=cases[Number(b.dataset.case)].p;$('assessment-form').reset();Object.entries(p).forEach(([k,v])=>{if(k!=='risks')$(k).value=v;});document.querySelectorAll('[name=risk]').forEach(x=>x.checked=p.risks.includes(x.value));$('confirmed').checked=true;document.querySelectorAll('[name=criterion]').forEach(x=>x.checked=false);$('supervised').checked=true;$('impairment').checked=false;$('sud-result').innerHTML='';assessment=null;profile=null;$('assessment-result').innerHTML='';$('taper-result').innerHTML='';$('drug-note').textContent='示範病例已載入。請按「產生評估建議」查看分流。';$('plan-confirm').checked=false;immediate.innerHTML='';navigate('safety');status('已載入示範病例；追蹤紀錄未更動。');}));
+initQuiz();
+document.querySelectorAll('[data-learn-target]').forEach(button=>button.addEventListener('click',()=>document.getElementById(button.dataset.learnTarget).scrollIntoView({behavior:'smooth',block:'start'})));
 renderRecords();navigate(pages.some(([id])=>location.hash==='#'+id)?location.hash.slice(1):'safety');
+
